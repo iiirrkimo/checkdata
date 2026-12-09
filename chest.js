@@ -1326,6 +1326,10 @@ function showplan(personalInfoId,strd){
     let planurl=`https://phpcis.chshb.gov.tw/api/v1/health_records/list?clinicId=4&personalInfoId=${personalInfoId}&startAt=&endAt=`;
     let planres=httpGet(planurl);
     let jsonplan=JSON.parse(planres).result;
+    let debug={
+        jsonplan,strd
+    }
+    console.log(debug)
     let planobj={
         DM:[],
         CKD:[],
