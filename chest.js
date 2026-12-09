@@ -14,7 +14,7 @@ javascript: (function(){
         return pushState.apply(history, arguments);
     };
 })(window.history);
-chestversion='1151105';
+chestversion='1151209';
 temptype='';
 if (document.getElementById('create_niisdrag')!=null){
 	document.getElementById('create_niisdrag').remove();
@@ -1329,7 +1329,6 @@ function showplan(personalInfoId,strd){
     let debug={
         jsonplan,strd
     }
-    console.log(debug)
     let planobj={
         DM:[],
         CKD:[],
@@ -1373,7 +1372,7 @@ function showplan(personalInfoId,strd){
     }
   
     let isDKD=false;
-    if (JSON.stringify(lo).includes('P7') || JSON.stringify(lo).includes('Q7')){
+    if (JSON.stringify(lo).includes('P7001C') || JSON.stringify(lo).includes('P7002C') || JSON.stringify(lo).includes('Q7001C') || JSON.stringify(lo).includes('Q7002C')){
         isDKD=true;
     }
     let comment={
