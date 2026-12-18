@@ -14,7 +14,7 @@ javascript: (function(){
         return pushState.apply(history, arguments);
     };
 })(window.history);
-chestversion='1151209';
+chestversion='1151218';
 temptype='';
 if (document.getElementById('create_niisdrag')!=null){
 	document.getElementById('create_niisdrag').remove();
@@ -13659,7 +13659,8 @@ function button_unfinish_handle(){
 		'Var-1',
 		'2HepA-1','2HepA-2',
 		'JE-CV_LiveAtd-1','JE-CV_LiveAtd-2',
-		'DTaP-IPV-5'
+		'DTaP-IPV-5',
+        '2Rota-1','2Rota-2','3Rota-1','3Rota-2','3Rota-3',
 		]
 	vacnameprolist={
 "BCG":["BCG"],
@@ -13805,8 +13806,14 @@ function button_unfinish_handle(){
 "20PCV-2":["PCV"],
 "20PCV-3":["PCV"],
 "20PCV-4":["PCV"],
+
+"2Rota-1":["ROTA"],
+"2Rota-2":["ROTA"],
+"3Rota-1":["ROTA"],
+"3Rota-2":["ROTA"],
+"3Rota-3":["ROTA"],
 };
-	vacprolist=["HBV","Tetanus","Diphtheria","Pertusis","Hib","Polio","PCV","BCG","Measles","Mumps","Rubella","Var","HAV","JE","AP"];
+	vacprolist=["HBV","Tetanus","Diphtheria","Pertusis","Hib","Polio","PCV","BCG","Measles","Mumps","Rubella","Var","HAV","JE","AP","ROTA"];
 	returnvalue=getvaccinelist(patientidbirth,resultobj);
 	//window.chrome.webview.hostObjects.ahkgetNIIS(returnvalue);
 	showvacwindow(returnvalue,patientidbirth);
@@ -13892,14 +13899,14 @@ function button_unfinish_handle(){
 		recvaccinelist={
 			"0":['rHepB-1'],
 			"1":['rHepB-2'],
-			"2":['13PCV-1','5in1-1'],
-			"4":['13PCV-2','5in1-2'],
+			"2":['13PCV-1','5in1-1',"2Rota-1","3Rota-1"],
+			"4":['13PCV-2','5in1-2',"2Rota-2","3Rota-2"],
 			"5":['BCG'],
-			"6":['rHepB-3','5in1-3'],
-			"12":['MMR-1','Var-1','2HepA-1','13PCV-3'],
+			"6":['rHepB-3','5in1-3',"3Rota-3"],
+			"12":['MMR-1','Var-1','13PCV-3'],
 			"15":['JE-CV_LiveAtd-1'],
-			"18":['2HepA-2','5in1-4'],
-			"27":['JE-CV_LiveAtd-2'],
+			"18":['2HepA-1','5in1-4'],
+			"27":['JE-CV_LiveAtd-2','2HepA-2'],
 			"60":['DTaP-IPV-5','MMR-2']
 		}
 		monthlist=Object.keys(recvaccinelist)
@@ -13916,14 +13923,14 @@ function button_unfinish_handle(){
 		recvaccinelist={
 			"0":['rHepB-1'],
 			"1":['rHepB-2'],
-			"2":['13PCV-1','5in1-1'],
-			"4":['13PCV-2','5in1-2'],
+			"2":['13PCV-1','5in1-1',"2Rota-1","3Rota-1"],
+			"4":['13PCV-2','5in1-2',"2Rota-2","3Rota-2"],
 			"5":['BCG'],
-			"6":['rHepB-3','5in1-3'],
-			"12":['MMR-1','Var-1','2HepA-1','13PCV-3'],
+			"6":['rHepB-3','5in1-3',"3Rota-3"],
+			"12":['MMR-1','Var-1','13PCV-3'],
 			"15":['JE-CV_LiveAtd-1'],
-			"18":['2HepA-2','5in1-4'],
-			"27":['JE-CV_LiveAtd-2'],
+			"18":['2HepA-1','5in1-4'],
+			"27":['JE-CV_LiveAtd-2','2HepA-2'],
 			"60":['DTaP-IPV-5','MMR-2']
 		}
 		monthlist=Object.keys(recvaccinelist);
@@ -13941,6 +13948,17 @@ function button_unfinish_handle(){
 		monthold=(old_array[0]*12+old_array[1]+old_array[2]/30).toFixed(2)*1;
 		ageold=countageold(birth);
 		need_array=countneedvaccine(monthold);
+        let rotastatus="none";
+        for (let ri=0;ri<applyrecord.ApplyRecord.length;ri++){
+            
+            let SRVC=applyrecord.ApplyRecord[ri].SRVC;
+            if (SRVC.includes("2Rota")){
+                rotastatus="2Rota";
+            } else if (SRVC.includes("3Rota")){
+                rotastatus="3Rota";
+            }
+        }
+
 		next_array=countnextvaccine(monthold);
 		applylist=applyrecord_to_obj(applyrecord);
 		returnobj={};
@@ -13961,11 +13979,25 @@ function button_unfinish_handle(){
 		if (monthold<216){
 			for (d=0;d<need_array.length;d++){
 				if (!applylist_array.includes(need_array[d])){
-					returnobj['needtoapply'][need_array[d]]=countnextIDfunction(applylist,need_array[d],birth);
+                    if (rotastatus!="none"){
+                        if (need_array[d].includes(rotastatus)){
+                            returnobj['needtoapply'][need_array[d]]=countnextIDfunction(applylist,need_array[d],birth);
+                        } 
+                    } else {
+                        returnobj['needtoapply'][need_array[d]]=countnextIDfunction(applylist,need_array[d],birth);
+                    }
 				} 
 			}
 			for (let ccc=0; ccc<next_array.length;ccc++){
-				returnobj['nexttoapply'][next_array[ccc]]=countnextIDfunction(applylist,next_array[ccc],birth);
+
+                if (rotastatus!="none"){
+                    if (next_array[ccc].includes(rotastatus)){
+                        returnobj['nexttoapply'][next_array[ccc]]=countnextIDfunction(applylist,next_array[ccc],birth);
+                    } 
+                } else {
+                    returnobj['nexttoapply'][next_array[ccc]]=countnextIDfunction(applylist,next_array[ccc],birth);
+                }
+				
 			}
 		}
 		return returnobj
@@ -14009,7 +14041,9 @@ function button_unfinish_handle(){
 		return mkdate
 	}
 	function countnextIDfunction(applylist,countnextID,birth){
-		activevaccine=['MMR','MMR-1','MMR-2','Var-1','Var-2','JE-CV_LiveAtd-1','JE-CV_LiveAtd-2']
+
+
+		activevaccine=['MMR','MMR-1','MMR-2','Var-1','Var-2','JE-CV_LiveAtd-1','JE-CV_LiveAtd-2',"LAIV-1"]
 		birthcy=mkytocy(birth);
 		ALD='';
 		ALDNa='';
@@ -14481,6 +14515,89 @@ function button_unfinish_handle(){
 					leastintervalC='未接種第一劑';
 				}
 			}
+            
+
+            ///ROTAROTA
+            if (countnextID=='2Rota-1'){
+				LD='';
+				recommandtime=cyaddttime(birthcy,0,2);
+				recommandtimeC='2個月大';
+				leastinterval=cyaddttime(birthcy,0,2);
+				leastintervalC='2個月大';
+			}
+			if (countnextID=='2Rota-2'){
+				if (applykeys.includes('2Rota-1')){
+					LD=applylist['2Rota-1']['ID']
+					recommandtime1=cyaddttime(LD,0,2);
+					recommandtime2=cyaddttime(birthcy,0,4);
+					if (recommandtime1>recommandtime2){
+						recommandtime=recommandtime1;
+					} else {
+						recommandtime=recommandtime2;
+					}
+					recommandtimeC='4個月大(第一劑間隔2個月)';
+					leastinterval=countdayslater(LD,28);
+					leastintervalC='間隔4週(28天)';
+				} else {
+					LD='';
+					recommandtime='';
+					recommandtimeC='未接種第一劑';
+					leastinterval='';
+					leastintervalC='未接種第一劑';
+				}
+			}
+            if (countnextID=='3Rota-1'){
+				LD='';
+				recommandtime=cyaddttime(birthcy,0,2);
+				recommandtimeC='2個月大';
+				leastinterval=cyaddttime(birthcy,0,2);
+				leastintervalC='2個月大';
+			}
+			if (countnextID=='3Rota-2'){
+				if (applykeys.includes('3Rota-1')){
+					LD=applylist['3Rota-1']['ID']
+					recommandtime1=cyaddttime(LD,0,2);
+					recommandtime2=cyaddttime(birthcy,0,4);
+					if (recommandtime1>recommandtime2){
+						recommandtime=recommandtime1;
+					} else {
+						recommandtime=recommandtime2;
+					}
+					recommandtimeC='4個月大(第一劑間隔2個月)';
+					leastinterval=countdayslater(LD,28);
+					leastintervalC='間隔4週(28天)';
+				} else {
+					LD='';
+					recommandtime='';
+					recommandtimeC='未接種第一劑';
+					leastinterval='';
+					leastintervalC='未接種第一劑';
+				}
+			}
+			if (countnextID=='3Rota-3'){
+				if (applykeys.includes('3Rota-2')){
+					LD=applylist['3Rota-2']['ID']
+					recommandtime1=cyaddttime(LD,0,8);
+					recommandtime2=cyaddttime(birthcy,0,6);
+					if (recommandtime1>recommandtime2){
+						recommandtime=recommandtime1;
+					} else {
+						recommandtime=recommandtime2;
+					}
+					recommandtimeC='6個月大(與第二劑間隔8個月)';
+					leastinterval=countdayslater(LD,28);
+					leastintervalC='間隔4週(與第二劑間隔28天)';
+				} else {
+					LD='';
+					recommandtime='';
+					recommandtimeC='未接種第二劑';
+					leastinterval='';
+					leastintervalC='未接種第二劑';
+				}
+			}
+
+
+
 			if (countnextID=='DTaP-IPV-5'){
 				LD='';
 				recommandtime=cyaddttime(birthcy,5,0);
@@ -14830,9 +14947,11 @@ function button_unfinish_handle(){
 	function getallneedvaccine(result,birth){
 		returnobj={};
 		returnobj['routine']=comparevaccine(result,birth);
+        
 		returnobj['flu']=countflu(result,birth);
 		returnobj['PV']=countPV(result,birth);
 		returnobj['CoV']=countCOV(result,birth);
+        console.log(returnobj)
 		return returnobj
 	}
 	function getvaccinelist(pbirth,ijson){
