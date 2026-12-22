@@ -14,7 +14,7 @@ javascript: (function(){
         return pushState.apply(history, arguments);
     };
 })(window.history);
-chestversion='1151218';
+chestversion='1151222';
 temptype='';
 if (document.getElementById('create_niisdrag')!=null){
 	document.getElementById('create_niisdrag').remove();
@@ -13943,6 +13943,18 @@ function button_unfinish_handle(){
 		}
 		return nexttimevaccine
 	}
+    function getAgeWeeks(birthday) {
+        birthday = String(birthday);
+
+        let year = Number(birthday.slice(0, -4)) + 1911;
+        let month = Number(birthday.slice(-4, -2));
+        let day = Number(birthday.slice(-2));
+
+        let birth = new Date(year, month - 1, day);
+        let now = new Date();
+
+        return (now - birth) / (7 * 24 * 60 * 60 * 1000);
+    }
 	function comparevaccine(applyrecord,birth){
 		old_array=countage(birth);
 		monthold=(old_array[0]*12+old_array[1]+old_array[2]/30).toFixed(2)*1;
@@ -13952,12 +13964,32 @@ function button_unfinish_handle(){
         for (let ri=0;ri<applyrecord.ApplyRecord.length;ri++){
             
             let SRVC=applyrecord.ApplyRecord[ri].SRVC;
-            if (SRVC.includes("2Rota")){
+            if (SRVC.includes("2Rota") ){
                 rotastatus="2Rota";
             } else if (SRVC.includes("3Rota")){
                 rotastatus="3Rota";
             }
         }
+        let weekold=getAgeWeeks(birth);
+        if (rotastatus=="none"){
+            if (weekold<24){
+            } else if (weekold<32){
+                rotastatus="3Rota";
+            } else {
+                rotastatus="over";
+            }
+        } else if (rotastatus=="2Rota"){
+            if (weekold<24){
+            } else {
+                rotastatus="over";
+            }
+        } else if (rotastatus=="3Rota"){
+            if (weekold<32){
+            } else {
+                rotastatus="over";
+            }
+        }
+
 
 		next_array=countnextvaccine(monthold);
 		applylist=applyrecord_to_obj(applyrecord);
@@ -13982,7 +14014,11 @@ function button_unfinish_handle(){
                     if (rotastatus!="none"){
                         if (need_array[d].includes(rotastatus)){
                             returnobj['needtoapply'][need_array[d]]=countnextIDfunction(applylist,need_array[d],birth);
-                        } 
+                        } else if (rotastatus=="over"){
+                            if (!need_array[d].includes("Rota")){
+                                returnobj['needtoapply'][need_array[d]]=countnextIDfunction(applylist,need_array[d],birth);
+                            }
+                        }
                     } else {
                         returnobj['needtoapply'][need_array[d]]=countnextIDfunction(applylist,need_array[d],birth);
                     }
@@ -13993,7 +14029,11 @@ function button_unfinish_handle(){
                 if (rotastatus!="none"){
                     if (next_array[ccc].includes(rotastatus)){
                         returnobj['nexttoapply'][next_array[ccc]]=countnextIDfunction(applylist,next_array[ccc],birth);
-                    } 
+                    } else if (rotastatus=="over"){
+                        if (!next_array[ccc].includes("Rota")){
+                            returnobj['nexttoapply'][next_array[ccc]]=countnextIDfunction(applylist,next_array[ccc],birth);
+                        }
+                    }
                 } else {
                     returnobj['nexttoapply'][next_array[ccc]]=countnextIDfunction(applylist,next_array[ccc],birth);
                 }
@@ -14992,269 +15032,303 @@ function button_unfinish_handle(){
 	}
 	
 	function showvacwindow(res,patientidbirth){
-		let jres=JSON.parse(res)
+	let jres=JSON.parse(res)
+	if (document.getElementById('create_niisdrag')!=null){
+		document.getElementById('create_niisdrag').remove();
+	}
+	thewidth=610;
+	theheight=500;
+	borderx=20;
+	bordery=150;
+	var myDraggable = document.createElement('div');
+	myDraggable.id='create_niisdrag';
+	myDraggable.style.width = thewidth+'px';
+	myDraggable.style.left=(window.innerWidth-thewidth)/2 +'px';
+	
+	myDraggable.style.top = bordery +'px';
+	myDraggable.style.background = '#f9f9f9';
+	myDraggable.style.border = '1px solid #ccc';
+	myDraggable.style.position = 'absolute';
+	myDraggable.style.zIndex = '9999';
+	
+	let my=patientidbirth.substring(0,3);
+	let mm=patientidbirth.substring(3,5);
+	let md=patientidbirth.substring(5,7);
+	let agey=new Date().getFullYear()-1911-my;
+	let agem=new Date().getMonth()+1-mm;
+	let aged=new Date().getDate()-md;
+	if (aged<0){
+		agem-=1;
+		aged+=30;
+	}
+	if (agem<0){
+		agey-=1;
+		agem+=12;
+	}
+	let agec="";
+	if (agey==0){
+		agec=agem+'月'+aged+'天';
+	} else {
+		agec=agey+'歲'+agem+'月'+aged+'天';
+	}
+	let xx=2;
+	let yy=2;
+	let bb=2;
+	div_name = addtext(xx,yy,40,25);
+	div_name.textContent='姓名:';
+	xx=xx+40+bb;
+	div_name = addtext(xx,yy,500,25);
+	div_name.textContent=jres.patientName+"("+agec+")";
+	div_name.style.textAlign='left';
+	
+	div_exit = addbutton(585,yy,25,25);
+	div_exit.textContent='X';
+	div_exit.addEventListener('click',function() {
 		if (document.getElementById('create_niisdrag')!=null){
 			document.getElementById('create_niisdrag').remove();
 		}
-		thewidth=610;
-		theheight=500;
-		borderx=20;
-		bordery=150;
-		var myDraggable = document.createElement('div');
-		myDraggable.id='create_niisdrag';
-		myDraggable.style.width = thewidth+'px';
-		myDraggable.style.left=(window.innerWidth-thewidth)/2 +'px';
+	});
+	xx=xx+40+bb;
+	xx=2
+	yy+=25
+	div_flu = addtext(xx,yy,40,25);
+	div_flu.textContent='flu:';
+	div_flu.style.textAlign='right';
+	xx=xx+40+bb;
+	div_fluc = addtext(xx,yy,110,25);
+	div_fluc.textContent=cytomky(jres.vaccinesuggestion.flu.LD)+"("+jres.vaccinesuggestion.flu.suggest+")";
+	div_fluc.style.textAlign='left';
+	if (jres.vaccinesuggestion.flu.suggest=="O" || jres.vaccinesuggestion.flu.suggest=="2"){
+		div_fluc.style.color="blue";
+	}
+	let c=document.URL;
+	let opdd="";
+	if (c=='https://phpcis.chshb.gov.tw/registration'){
+		opdd=now=document.querySelector("#root > div.wrapper > main > div > div:nth-child(3) > form > div > div:nth-child(2) > div > div > input").value.split(' ')[1];
+	} else if (c=='https://phpcis.chshb.gov.tw/registration/create'){
+		opdd=now=document.querySelector("#root > div.wrapper > main > div > div.RegistrationForm > div > form > div:nth-child(1) > div.commonDatePickerArea > div > div > input").value.split(' ')[1];
+	} else if (c=='https://phpcis.chshb.gov.tw/populanceRegistration'){
+		opdd=now=document.querySelector("#root > div.wrapper > main > div > div:nth-child(2) > form > div > div:nth-child(2) > div > div > input").value.split(' ')[1];
+	} else if (c.includes('https://phpcis.chshb.gov.tw/consultationMainPage/')){
+		opdd=now=document.querySelector("#root > div.wrapper > main > div > form > div:nth-child(2) > div:nth-child(8) > div > div > input").value.split(' ')[1];
+	} else {
+		opdd=now=document.querySelector("#root > div.wrapper > main > div > div.line.RegistrationForm > form > div:nth-child(1) > div.commonDatePickerArea > div > div > input").value.split(' ')[1];
 		
-		myDraggable.style.top = bordery +'px';
-		myDraggable.style.background = '#f9f9f9';
-		myDraggable.style.border = '1px solid #ccc';
-		myDraggable.style.position = 'absolute';
-		myDraggable.style.zIndex = '9999';
-		
-		let my=patientidbirth.substring(0,3);
-		let mm=patientidbirth.substring(3,5);
-		let md=patientidbirth.substring(5,7);
-		let agey=new Date().getFullYear()-1911-my;
-		let agem=new Date().getMonth()+1-mm;
-		let aged=new Date().getDate()-md;
-		if (aged<0){
-			agem-=1;
-			aged+=30;
-		}
-		if (agem<0){
-			agey-=1;
-			agem+=12;
-		}
-		let agec="";
-		if (agey==0){
-			agec=agem+'月'+aged+'天';
-		} else {
-			agec=agey+'歲'+agem+'月'+aged+'天';
-		}
-		let xx=2;
-		let yy=2;
-		let bb=2;
-		div_name = addtext(xx,yy,40,25);
-		div_name.textContent='姓名:';
-		xx=xx+40+bb;
-		div_name = addtext(xx,yy,500,25);
-		div_name.textContent=jres.patientName+"("+agec+")";
-		div_name.style.textAlign='left';
-		
-		div_exit = addbutton(585,yy,25,25);
-		div_exit.textContent='X';
-		div_exit.addEventListener('click',function() {
-			if (document.getElementById('create_niisdrag')!=null){
-				document.getElementById('create_niisdrag').remove();
-			}
-		});
-		xx=xx+40+bb;
-		xx=2
-		yy+=25
-		div_flu = addtext(xx,yy,40,25);
-		div_flu.textContent='flu:';
-		div_flu.style.textAlign='right';
-		xx=xx+40+bb;
-		div_fluc = addtext(xx,yy,110,25);
-		div_fluc.textContent=cytomky(jres.vaccinesuggestion.flu.LD)+"("+jres.vaccinesuggestion.flu.suggest+")";
-		div_fluc.style.textAlign='left';
-		if (jres.vaccinesuggestion.flu.suggest=="O" || jres.vaccinesuggestion.flu.suggest=="2"){
-			div_fluc.style.color="blue";
-		}
-		div_fluc.title=jres.vaccinesuggestion.flu.errmsg+"\n上次接種時間:"+cytomky(jres.vaccinesuggestion.flu.LD)+"\n上次接種地點:"+jres.vaccinesuggestion.flu.LDsite;
-		xx=xx+110+bb;
-		div_PPV = addtext(xx,yy,40,25);
-		div_PPV.textContent='PPV:';
-		div_PPV.style.textAlign='right';
-		xx=xx+40+bb;
-		div_PPVc = addtext(xx,yy,110,25);
-		div_PPVc.textContent=cytomky(jres.vaccinesuggestion.PV.PPV.PPVLD)+"("+jres.vaccinesuggestion.PV.PPV.PPVsuggest+")";
-		div_PPVc.style.textAlign='left';
-		if (jres.vaccinesuggestion.PV.PPV.PPVsuggest=="O"){
-			div_PPVc.style.color="blue";
-		}
-		div_PPVc.title=jres.vaccinesuggestion.PV.PPV.PPVcomment+"\n上次接種時間:"+cytomky(jres.vaccinesuggestion.PV.PPV.PPVLD)+"\n上次接種地點:"+jres.vaccinesuggestion.PV.PPV.PPVLDS;
-		xx=xx+110+bb;
-		div_PCV = addtext(xx,yy,40,25);
-		div_PCV.textContent='PCV:';
-		div_PCV.style.textAlign='right';
-		xx=xx+40+bb;
-		div_PCVc = addtext(xx,yy,110,25);
-		div_PCVc.textContent=cytomky(jres.vaccinesuggestion.PV.PCV.PCVLD)+"("+jres.vaccinesuggestion.PV.PCV.PCVsuggest+")";
-		div_PCVc.style.textAlign='left';
-		if (jres.vaccinesuggestion.PV.PCV.PCVsuggest=="O"){
-			div_PCVc.style.color="blue";
-		}
-		div_PCVc.title=jres.vaccinesuggestion.PV.PCV.PCVcomment+"\n上次接種時間:"+cytomky(jres.vaccinesuggestion.PV.PCV.PCVLD)+"\n上次接種地點:"+jres.vaccinesuggestion.PV.PCV.PCVLDS;
-		xx=xx+110+bb;
-		div_COV = addtext(xx,yy,40,25);
-		div_COV.textContent='COV:';
-		div_COV.style.textAlign='right';
-		xx=xx+40+bb;
-		div_COVc = addtext(xx,yy,110,25);
-		div_COVc.textContent=cytomky(jres.vaccinesuggestion.CoV.LD)+"("+jres.vaccinesuggestion.CoV.suggest+")";
-		div_COVc.style.textAlign='left';
-		if (jres.vaccinesuggestion.CoV.suggest=="O"){
-			div_COVc.style.color="blue";
-		}
-		div_COVc.title="共接種"+jres.vaccinesuggestion.CoV.count+"劑\n上次接種時間:"+cytomky(jres.vaccinesuggestion.CoV.LD)+"\n上次接種地點:"+jres.vaccinesuggestion.CoV.LDsite;
-		xx=2
-		yy+=25
-		div_ti = addtext(xx,yy,500,25);
-		div_ti.textContent='1. 疫苗接種紀錄'
-		div_ti.style.textAlign='left';
-		yy+=25
-		tab_his = addtable(xx,yy,600,150,["劑次","日期","地點"]);
-		for (let i=0;i<jres.niisapplylist.ApplyRecord.length;i++){
-			let newrow = tab_his.insertRow(1);
-			let rec=jres.niisapplylist.ApplyRecord[i];
-			let rowdata=[rec.SRVC,cytomky(rec.ID),rec.ON];
-			for (let j=0;j<rowdata.length;j++){
-				let newcell = document.createElement('td');
-				newcell.style.border = "1px solid #ddd";
-				newcell.style.minWidth = "100px";
-				newcell.style.whiteSpace = "nowrap";
-				newcell.textContent = rowdata[j];
-				newrow.appendChild(newcell);
-			}
-		}
-		yy+=150
-		div_ti = addtext(xx,yy,500,25);
-		div_ti.textContent='2. 應接種疫苗'
-		div_ti.style.textAlign='left';
-		yy+=25
-		tab_rou = addtable(xx,yy,600,150,['常規疫苗','上次接種','檢核','建議接種時間','最小接種時間']);
-		needkeys=Object.keys(jres.vaccinesuggestion.needtoapply);
-		for (let i=0;i<needkeys.length;i++){
-			let needv=jres.vaccinesuggestion.needtoapply[needkeys[i]];
-			let newrow = document.createElement('tr');
-			let rowdata=[needv.name,cytomky(needv.LD),needv.allsug,cytomky(needv.recommandtime),cytomky(needv.leastinterval)];
-			for (let j=0;j<rowdata.length;j++){
-				let newcell = document.createElement('td');
-				newcell.style.border = "1px solid #ddd";
-				newcell.style.minWidth = "100px";
-				newcell.style.whiteSpace = "nowrap";
-				newcell.textContent = rowdata[j];
-				if (j==2){
-					newcell.title=needv.allsugC;
-				} else if (j==3){
-					newcell.title=needv.recommandtimeC;
-				} else if (j==4){
-					newcell.title=needv.leastintervalC;
-				}
-				newrow.appendChild(newcell);
-			}
-			tab_rou.appendChild(newrow);
-		}
-		yy+=155
-		nextkeys=Object.keys(jres.vaccinesuggestion.nexttoapply);
-		nexttxt=addtext(xx,yy,600,25);
-		nexttxt.style.textAlign='left';
-		if (nextkeys.length==0){
-			nexttxt.textContent="已完成常規疫苗"
-			nexttxt.style.color="blue";
-		} else {
-			nexttxt.textContent="未完成常規疫苗"
-			nexttxt.style.color="red";
-			for (let i=0;i<nextkeys.length;i++){
-				yy+=25
-				let newnv=jres.vaccinesuggestion.nexttoapply[nextkeys[i]];
-				let newtxt=addtext(xx,yy,600,25);
-				newtxt.style.textAlign='left';
-				newtxt.textContent=newnv.name+"，建議:"+cytomky(newnv.recommandtime)+"，最短:"+cytomky(newnv.leastinterval);
-				let tisug='上次接種日期: '+cytomky(newnv.LD);
-				tisug=tisug+'\n建議接種時程: ' + cytomky(newnv.recommandtime);
-				tisug=tisug+'\n建議時程說明: ' + newnv.recommandtimeC;
-				tisug=tisug+'\n最短接種時程: ' + cytomky(newnv.leastinterval);
-				tisug=tisug+'\n最短時程說明: ' + newnv.leastintervalC;
-				newtxt.title=tisug;
-			}
-		}
-		yy+=30;
-		myDraggable.style.height = yy+'px';
-		document.body.insertBefore(myDraggable,document.body.firstChild);
+	} 
 	
-		
-		function addtext(xx,yy,ww,hh){
-			let div=document.createElement('div');
-			div.style.width = ww+'px';
-			div.style.height = hh+'px';
-			div.style.left = xx+'px';
-			div.style.top = yy+'px';
-			div.style.position = 'absolute';
-			div.style.textAlign='center';
-			myDraggable.appendChild(div);
-			return div
-		}
-		function addbutton(xx,yy,ww,hh){
-			let div=document.createElement('button');
-			div.style.width = ww+'px';
-			div.style.height = hh+'px';
-			div.style.left = xx+'px';
-			div.style.top = yy+'px';
-			div.style.position = 'absolute';
-			div.style.textAlign='center';
-			myDraggable.appendChild(div);
-			return div
-		}
-		
-		function addtable(xx,yy,ww,hh,title){
-			let div=document.createElement("div");
-			div.style.borderCollapse = "collapse";
-			div.style.width = ww+'px';
-			div.style.height = hh+'px';
-			div.style.left = xx+'px';
-			div.style.top = yy+'px';
-			div.style.position = 'absolute';
-			div.style.textAlign='center';
-			div.style.overflowY = "auto";
-			div.style.overflowX = "scroll";
-			div.style.border = "1px solid";
 
-			let table = document.createElement('table');
-			let thead = document.createElement('thead');
-			let headerRow = document.createElement('tr');
-			for (let i=0;i<title.length;i++){
-				let headerCell1 = document.createElement('th');
-				headerCell1.textContent = title[i];
-				headerCell1.style.border = "1px solid #ddd";
-				headerCell1.style.backgroundColor = "#f2f2f2";
-				headerCell1.style.minWidth = "100px";
-				headerCell1.style.textAlign = "center";
-				headerCell1.style.whiteSpace = "nowrap";
-				headerCell1.style.position = "sticky";
-				headerCell1.style.top = "0";
-				headerRow.appendChild(headerCell1);
-			}
-			
-			thead.appendChild(headerRow);
-			table.appendChild(thead);
-			div.appendChild(table);
-			myDraggable.appendChild(div);
-			return table
-		}
-		function cytomky(cy){
-			if (cy==""){
-				return "不曾"
-			}
-			try {
-				cyd=new Date(cy);
-				cyy=cyd.getFullYear()-1911;
-				cym=cyd.getMonth()+1;
-				cyd=cyd.getDate();
-				mky="000"+cyy;
-				mky=mky.substring(mky.length-3,mky.length);
-				mkm="00"+cym;
-				mkm=mkm.substring(mkm.length-2,mkm.length);
-				mkd="00"+cyd;
-				mkd=mkd.substring(mkd.length-2,mkd.length);
-				mkdate=mky+mkm+mkd;
-				return mkdate
-			} catch (e) {
-				return cy
-			}
+	if (jres.vaccinesuggestion.flu.LD.split('T')[0]==opdd){
+		div_fluc.style.color="red";
+	}
+	div_fluc.title=jres.vaccinesuggestion.flu.errmsg+"\n上次接種時間:"+cytomky(jres.vaccinesuggestion.flu.LD)+"\n上次接種地點:"+jres.vaccinesuggestion.flu.LDsite;
+	xx=xx+110+bb;
+	div_PPV = addtext(xx,yy,40,25);
+	div_PPV.textContent='PPV:';
+	div_PPV.style.textAlign='right';
+	xx=xx+40+bb;
+	div_PPVc = addtext(xx,yy,110,25);
+	div_PPVc.textContent=cytomky(jres.vaccinesuggestion.PV.PPV.PPVLD)+"("+jres.vaccinesuggestion.PV.PPV.PPVsuggest+")";
+	div_PPVc.style.textAlign='left';
+	if (jres.vaccinesuggestion.PV.PPV.PPVsuggest=="O"){
+		div_PPVc.style.color="blue";
+	}
+	if (jres.vaccinesuggestion.PV.PPV.PPVLD.split('T')[0]==opdd){
+		div_PPVc.style.color="red";
+	}
+	div_PPVc.title=jres.vaccinesuggestion.PV.PPV.PPVcomment+"\n上次接種時間:"+cytomky(jres.vaccinesuggestion.PV.PPV.PPVLD)+"\n上次接種地點:"+jres.vaccinesuggestion.PV.PPV.PPVLDS;
+	xx=xx+110+bb;
+	div_PCV = addtext(xx,yy,40,25);
+	div_PCV.textContent='PCV:';
+	div_PCV.style.textAlign='right';
+	xx=xx+40+bb;
+	div_PCVc = addtext(xx,yy,110,25);
+	div_PCVc.textContent=cytomky(jres.vaccinesuggestion.PV.PCV.PCVLD)+"("+jres.vaccinesuggestion.PV.PCV.PCVsuggest+")";
+	div_PCVc.style.textAlign='left';
+	if (jres.vaccinesuggestion.PV.PCV.PCVsuggest=="O"){
+		div_PCVc.style.color="blue";
+	}
+	if (jres.vaccinesuggestion.PV.PCV.PCVLD.split('T')[0]==opdd){
+		div_PCVc.style.color="red";
+	}
+	div_PCVc.title=jres.vaccinesuggestion.PV.PCV.PCVcomment+"\n上次接種時間:"+cytomky(jres.vaccinesuggestion.PV.PCV.PCVLD)+"\n上次接種地點:"+jres.vaccinesuggestion.PV.PCV.PCVLDS;
+	xx=xx+110+bb;
+	div_COV = addtext(xx,yy,40,25);
+	div_COV.textContent='COV:';
+	div_COV.style.textAlign='right';
+	xx=xx+40+bb;
+	div_COVc = addtext(xx,yy,110,25);
+	div_COVc.textContent=cytomky(jres.vaccinesuggestion.CoV.LD)+"("+jres.vaccinesuggestion.CoV.suggest+")";
+	div_COVc.style.textAlign='left';
+	if (jres.vaccinesuggestion.CoV.suggest=="O"){
+		div_COVc.style.color="blue";
+	}
+	if (jres.vaccinesuggestion.CoV.LD.split('T')[0]==opdd){
+		div_COVc.style.color="red";
+	}
+	div_COVc.title="共接種"+jres.vaccinesuggestion.CoV.count+"劑\n上次接種時間:"+cytomky(jres.vaccinesuggestion.CoV.LD)+"\n上次接種地點:"+jres.vaccinesuggestion.CoV.LDsite;
+	xx=2
+	yy+=25
+	div_ti = addtext(xx,yy,500,25);
+	div_ti.textContent='1. 疫苗接種紀錄'
+	div_ti.style.textAlign='left';
+	yy+=25
+	tab_his = addtable(xx,yy,600,150,["劑次","日期","地點"]);
+	for (let i=0;i<jres.niisapplylist.ApplyRecord.length;i++){
+		let newrow = tab_his.insertRow(1);
+		let rec=jres.niisapplylist.ApplyRecord[i];
+		let rowdata=[rec.SRVC,cytomky(rec.ID),rec.ON];
+        let thenow=cytomky(new Date().toISOString().split("T")[0]);
+		for (let j=0;j<rowdata.length;j++){
+			let newcell = document.createElement('td');
+			newcell.style.border = "1px solid #ddd";
+			newcell.style.minWidth = "100px";
+			newcell.style.whiteSpace = "nowrap";
+			newcell.textContent = rowdata[j];
+            if (j==1){
+                if (rowdata[j]==thenow){
+                    newcell.style.color = "red";
+                }
+            }
+			newrow.appendChild(newcell);
 		}
 	}
+	yy+=150
+	div_ti = addtext(xx,yy,500,25);
+	div_ti.textContent='2. 應接種疫苗'
+	div_ti.style.textAlign='left';
+	yy+=25
+	tab_rou = addtable(xx,yy,600,150,['常規疫苗','上次接種','檢核','建議接種時間','最小接種時間']);
+	needkeys=Object.keys(jres.vaccinesuggestion.needtoapply);
+	for (let i=0;i<needkeys.length;i++){
+		let needv=jres.vaccinesuggestion.needtoapply[needkeys[i]];
+		let newrow = document.createElement('tr');
+		let rowdata=[needv.name,cytomky(needv.LD),needv.allsug,cytomky(needv.recommandtime),cytomky(needv.leastinterval)];
+		for (let j=0;j<rowdata.length;j++){
+			let newcell = document.createElement('td');
+			newcell.style.border = "1px solid #ddd";
+			newcell.style.minWidth = "100px";
+			newcell.style.whiteSpace = "nowrap";
+			newcell.textContent = rowdata[j];
+			if (j==2){
+				newcell.title=needv.allsugC;
+			} else if (j==3){
+				newcell.title=needv.recommandtimeC;
+			} else if (j==4){
+				newcell.title=needv.leastintervalC;
+			}
+			newrow.appendChild(newcell);
+		}
+		tab_rou.appendChild(newrow);
+	}
+	yy+=155
+	nextkeys=Object.keys(jres.vaccinesuggestion.nexttoapply);
+	nexttxt=addtext(xx,yy,600,25);
+	nexttxt.style.textAlign='left';
+	if (nextkeys.length==0){
+		nexttxt.textContent="已完成常規疫苗"
+		nexttxt.style.color="blue";
+	} else {
+		nexttxt.textContent="未完成常規疫苗"
+		nexttxt.style.color="red";
+		for (let i=0;i<nextkeys.length;i++){
+			yy+=25
+			let newnv=jres.vaccinesuggestion.nexttoapply[nextkeys[i]];
+			let newtxt=addtext(xx,yy,600,25);
+			newtxt.style.textAlign='left';
+			newtxt.textContent=newnv.name+"，建議:"+cytomky(newnv.recommandtime)+"，最短:"+cytomky(newnv.leastinterval);
+			let tisug='上次接種日期: '+cytomky(newnv.LD);
+			tisug=tisug+'\n建議接種時程: ' + cytomky(newnv.recommandtime);
+			tisug=tisug+'\n建議時程說明: ' + newnv.recommandtimeC;
+			tisug=tisug+'\n最短接種時程: ' + cytomky(newnv.leastinterval);
+			tisug=tisug+'\n最短時程說明: ' + newnv.leastintervalC;
+			newtxt.title=tisug;
+		}
+	}
+	yy+=30;
+	myDraggable.style.height = yy+'px';
+	document.body.appendChild(myDraggable);
+
+	
+	function addtext(xx,yy,ww,hh){
+		let div=document.createElement('div');
+		div.style.width = ww+'px';
+		div.style.height = hh+'px';
+		div.style.left = xx+'px';
+		div.style.top = yy+'px';
+		div.style.position = 'absolute';
+		div.style.textAlign='center';
+		myDraggable.appendChild(div);
+		return div
+	}
+	function addbutton(xx,yy,ww,hh){
+		let div=document.createElement('button');
+		div.style.width = ww+'px';
+		div.style.height = hh+'px';
+		div.style.left = xx+'px';
+		div.style.top = yy+'px';
+		div.style.position = 'absolute';
+		div.style.textAlign='center';
+		myDraggable.appendChild(div);
+		return div
+	}
+	
+	function addtable(xx,yy,ww,hh,title){
+		let div=document.createElement("div");
+		div.style.borderCollapse = "collapse";
+		div.style.width = ww+'px';
+		div.style.height = hh+'px';
+		div.style.left = xx+'px';
+		div.style.top = yy+'px';
+		div.style.position = 'absolute';
+		div.style.textAlign='center';
+		div.style.overflowY = "auto";
+		div.style.overflowX = "scroll";
+		div.style.border = "1px solid";
+
+		let table = document.createElement('table');
+		let thead = document.createElement('thead');
+		let headerRow = document.createElement('tr');
+		for (let i=0;i<title.length;i++){
+			let headerCell1 = document.createElement('th');
+			headerCell1.textContent = title[i];
+			headerCell1.style.border = "1px solid #ddd";
+			headerCell1.style.backgroundColor = "#f2f2f2";
+			headerCell1.style.minWidth = "100px";
+			headerCell1.style.textAlign = "center";
+			headerCell1.style.whiteSpace = "nowrap";
+			headerCell1.style.position = "sticky";
+			headerCell1.style.top = "0";
+			headerRow.appendChild(headerCell1);
+		}
+		
+		thead.appendChild(headerRow);
+		table.appendChild(thead);
+		div.appendChild(table);
+		myDraggable.appendChild(div);
+		return table
+	}
+	function cytomky(cy){
+		if (cy==""){
+			return "不曾"
+		}
+		try {
+			cyd=new Date(cy);
+			cyy=cyd.getFullYear()-1911;
+			cym=cyd.getMonth()+1;
+			cyd=cyd.getDate();
+			mky="000"+cyy;
+			mky=mky.substring(mky.length-3,mky.length);
+			mkm="00"+cym;
+			mkm=mkm.substring(mkm.length-2,mkm.length);
+			mkd="00"+cyd;
+			mkd=mkd.substring(mkd.length-2,mkd.length);
+			mkdate=mky+mkm+mkd;
+			return mkdate
+		} catch (e) {
+			return cy
+		}
+	}
+}
 
 }
 
