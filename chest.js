@@ -14,7 +14,7 @@ javascript: (function(){
         return pushState.apply(history, arguments);
     };
 })(window.history);
-chestversion='1151222';
+chestversion='1151223';
 temptype='';
 if (document.getElementById('create_niisdrag')!=null){
 	document.getElementById('create_niisdrag').remove();
@@ -1565,6 +1565,7 @@ function createchest(){
 	d9='https://phpcis.chshb.gov.tw/preventionAdultDownload';
 	d10='https://phpcis.chshb.gov.tw/prescriptBatchComplete';
     d11='https://phpcis.chshb.gov.tw/dailyUpload2';
+    d12='https://phpcis.chshb.gov.tw/insuranceApplyFileList';
 	if (document.getElementById('myDraggable')){
 		document.getElementById('myDraggable').remove();
 	} 
@@ -1612,6 +1613,8 @@ function createchest(){
         create_main();
     } else if (ccc==d11){
         create_d11();
+    } else if (ccc==d12){
+        create_d12();
     }
     function create_main(){
         create_myDraggable();
@@ -2082,6 +2085,260 @@ function createchest(){
 		myDraggable.style.height = 70+'px';
 		myDraggable.style.left=window.innerWidth-1164-borderx +'px';
     }
+    function create_d12(){
+        create_myDraggable();
+		let button_getorder = document.createElement('button');
+		button_getorder.textContent='整月處方查詢';
+		button_getorder.style.width = '160px';
+		button_getorder.style.height = '66px';
+		button_getorder.style.left = '2px';
+		button_getorder.style.top = '2px';
+		button_getorder.style.position = 'absolute';
+		button_getorder.addEventListener('click', button_getorder_handle);
+		myDraggable.appendChild(button_getorder);
+		myDraggable.style.width='164px';
+		myDraggable.style.height = 70+'px';
+		myDraggable.style.left=window.innerWidth-1164-borderx +'px';
+    }
+    async function button_getorder_handle(){
+        async function getxml(id) {
+            // 動態載入 JSZip
+            if (!window.JSZip) {
+                await new Promise((resolve, reject) => {
+                    let script = document.createElement("script");
+                    script.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+                    script.onload = resolve;
+                    script.onerror = reject;
+                    document.head.appendChild(script);
+                });
+            }
+
+            // 下載 ZIP
+            let params = new URLSearchParams({
+                applicationMonthlyHistoryId: id
+            });
+
+            let url = `https://phpcis.chshb.gov.tw/api/v1/applications/monthly/histories/download?${params}`;
+
+            let response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            // 解壓縮
+            let zip = await JSZip.loadAsync(await response.arrayBuffer());
+
+            // 尋找 XML 檔案
+            let files = zip.file(/\.xml$/i);
+
+            if (!files.length) {
+                throw new Error("ZIP 內沒有 XML 檔案");
+            }
+
+            // 讀取第一個 XML
+            let bytes = await files[0].async("uint8array");
+
+            // 讀取 XML 開頭，取得 encoding 宣告
+            let header = new TextDecoder().decode(bytes.slice(0, 256));
+
+            let encoding = header.match(/encoding\s*=\s*["']([^"']+)["']/i)?.[1]
+                || "utf-8";
+
+            // 相容 CP950、Big5 編碼名稱
+            if (/^(cp950|ms950|big5-hkscs)$/i.test(encoding)) {
+                encoding = "big5";
+            }
+
+            // 依照 XML 指定的編碼解碼
+            let xml = new TextDecoder(encoding).decode(bytes);
+
+            console.log("XML 編碼：", encoding);
+            console.log("XML 開頭：", xml.substring(0, 300));
+
+            // 解析 XML
+            let doc = new DOMParser().parseFromString(xml, "application/xml");
+
+            let error = doc.querySelector("parsererror");
+
+            if (error) {
+                throw new Error(`XML 解析失敗：${error.textContent}`);
+            }
+
+            // XML 轉 JSON 物件
+            function xmlToJson(node) {
+                let obj = Object.create(null);
+
+                // XML 屬性
+                for (let attr of node.attributes) {
+                    obj["@" + attr.name] = attr.value;
+                }
+
+                // 子節點
+                for (let child of node.children) {
+                    let key = child.nodeName;
+                    let value = xmlToJson(child);
+
+                    if (!Object.hasOwn(obj, key)) {
+                        obj[key] = value;
+                    } else {
+                        if (!Array.isArray(obj[key])) {
+                            obj[key] = [obj[key]];
+                        }
+
+                        obj[key].push(value);
+                    }
+                }
+
+                // 文字內容
+                let text = Array.from(node.childNodes)
+                    .filter(n => n.nodeType === 3 || n.nodeType === 4)
+                    .map(n => n.nodeValue)
+                    .join("")
+                    .trim();
+
+                if (Object.keys(obj).length === 0) {
+                    return text;
+                }
+
+                if (text) {
+                    obj["#text"] = text;
+                }
+
+                return obj;
+            }
+
+            return {
+                [doc.documentElement.nodeName]: xmlToJson(doc.documentElement)
+            };
+        }
+        function httpGet(Url) {
+            var xmlHttp = new XMLHttpRequest();
+            xmlHttp.open( "GET", Url, false );
+            xmlHttp.send( null );
+            return xmlHttp.responseText;
+        }
+        async function downloadXlsx(data, filename = "資料.xlsx") {
+        // 尚未載入 SheetJS 時，動態載入
+        if (!window.XLSX) {
+            await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src =
+                "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+            script.onload = resolve;
+            script.onerror = () => reject(new Error("Excel 套件載入失敗"));
+            document.head.appendChild(script);
+            });
+        }
+
+        // 二維陣列 → 工作表
+        const worksheet = XLSX.utils.aoa_to_sheet(data);
+
+        // 建立活頁簿並加入工作表
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "資料");
+
+        // 下載 XLSX
+        XLSX.writeFile(workbook, filename);
+        }
+
+        async function getxls(MonthlyHistoryId){
+            let codelist={};
+            let purl="https://phpcis.chshb.gov.tw/api/v1/tests/list?testCode=&isIncludeDeleted=false";
+            let pres=JSON.parse(httpGet(purl)).result;
+            for (let i=0;i<pres.length;i++){
+                let p=pres[i];
+                let applicationId=p.applicationId;
+                if (!(applicationId in codelist)){
+                    codelist[applicationId]=p.testName;
+                }
+            }
+            let durl="https://phpcis.chshb.gov.tw/api/v1/drugs/list_by_field?includeDeleted=false";
+            let dres=JSON.parse(httpGet(durl)).result;
+            for (let i=0;i<dres.length;i++){
+                let d=dres[i];
+                let applicationId=d.applicationId;
+                if (!(applicationId in codelist)){
+                    codelist[applicationId]=d.drugName;
+                }
+            }
+
+
+            let data = await getxml(MonthlyHistoryId);
+            let druglist={};
+            let allcase=data.outpatient.ddata;
+            for (let i=0;i<allcase.length;i++){
+                let c=allcase[i];
+                let casename=c.dbody.d49;
+                let caseid=c.dbody.d3;
+                let casebirthday=c.dbody.d11;
+                let casevisitdate=c.dbody.d9;
+                let chronicprescription=false
+                if (c.dbody.d44){
+                    chronicprescription=c.dbody.d44;
+                }
+                for (let j=0;j<c.dbody.pdata.length;j++){
+                    let p=c.dbody.pdata[j];
+                    let code=p.p4;
+                    let pname=codelist[code];
+                    if (!(code in druglist)){
+                        druglist[code]=[]
+                    }
+                    let temp={
+                        casename,
+                        caseid,
+                        casebirthday,
+                        casevisitdate,
+                        code,
+                        pname,
+                        dose:p.p5,
+                        freq:p.p7,
+                        route:p.p9,
+                        days:p.p1,
+                        amount:p.p10
+                    }
+                    druglist[code].push(temp)
+                }
+                
+            }
+            let totalprescription=[["申報代碼","處方名稱","姓名","身分證","生日","就醫日期","劑量","頻率","途徑","天數","總量"]];
+            let orderlist=Object.keys(druglist);
+            for (let i=0;i<orderlist.length;i++){
+                let arr=druglist[orderlist[i]];
+                for (let j=0;j<arr.length;j++){
+                    let p=arr[j];
+                    let newrow=[p.code,p.pname,p.casename,p.caseid,p.casebirthday,p.casevisitdate,p.dose,p.freq,p.route,p.days,p.amount];
+                    totalprescription.push(newrow)
+                }
+            }
+            if (totalprescription.length>1){
+                downloadXlsx(totalprescription, `用藥名單.xlsx`).catch(console.error);
+            } else {
+                alert(`無資料`)
+            }
+        }
+
+        let curl=document.URL;
+        if (curl.toLowerCase()=="https://phpcis.chshb.gov.tw/insuranceApplyFileList".toLowerCase()){
+            let month=document.querySelector("input[name=startYearMonth]").value;
+            let ccurl=`https://phpcis.chshb.gov.tw/api/v1/applications/monthly/histories?applicationType=1&startYearMonth=${month}&endYearMonth=${month}&clinicId=`;
+            let ccres=JSON.parse(httpGet(ccurl)).result;
+            let find=false;
+            for (let i=0;i<ccres.length;i++){
+                let m=ccres[i];
+                if (m.isConfirmed){
+                    find=m.applicationMonthlyHistoryId;
+                    break;
+                }
+            }
+            if (find){
+                getxls(find)
+            } else {
+                alert(`請設定${month}的確認版`)
+            }
+        } 
+    }
+
     async function genbpupload() {
         //==============================
         function getDateRange(startdate, enddate) {
